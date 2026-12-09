@@ -2,14 +2,12 @@ using System.Media;
 
 namespace GPGate;
 
-internal readonly record struct DialogOutcome(bool Confirmed, bool Checked);
-
 internal static class Dialog
 {
-    internal static DialogOutcome Show(IWin32Window? owner, TaskDialogIcon icon, string text,
-        string? heading = null, string? details = null, string? checkBoxText = null, bool showCancel = false)
+    internal static void Show(IWin32Window? owner, TaskDialogIcon icon, string text,
+        string? heading = null, string? details = null)
     {
-        using DialogForm dialog = new(icon, text, heading, details, checkBoxText, showCancel);
+        using DialogForm dialog = new(icon, text, heading, details);
         // 无 owner 时居中屏幕并显示任务栏按钮
         dialog.StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
         dialog.ShowInTaskbar = owner is null;
@@ -18,8 +16,7 @@ internal static class Dialog
             dialog.Activate();
             WindowFocus.BringToForeground(dialog.Handle);
         };
-        DialogResult result = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
-        return new(result == DialogResult.OK, dialog.Checked);
+        _ = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
     }
 
     // 命令/日志结果转弹窗：去掉 [级别] 前缀，按级别选图标
@@ -46,16 +43,12 @@ internal sealed class DialogForm : Form
     private const int ContentWidth = DialogWidth - ContentLeft - 24;
     private const int DetailsHeight = 110;
 
-    private const int CheckBoxTop = 6;
-
     private readonly Bitmap? _icon;
     private readonly Icon _windowIcon;
     private readonly Font _headingFont = new(SystemFonts.MessageBoxFont?.FontFamily ?? SystemFonts.DefaultFont.FontFamily, 12F);
     private readonly TextBox? _details;
-    private readonly CheckBox? _checkBox;
 
-    internal DialogForm(TaskDialogIcon icon, string text, string? heading, string? details,
-        string? checkBoxText, bool showCancel)
+    internal DialogForm(TaskDialogIcon icon, string text, string? heading, string? details)
     {
         SuspendLayout();
 
@@ -126,8 +119,8 @@ internal sealed class DialogForm : Form
                 LinkColor = palette.ChipText,
                 ActiveLinkColor = palette.ChipText,
                 VisitedLinkColor = palette.ChipText,
+                Location = new Point(ContentLeft, y + 10)
             };
-            link.Location = new Point(ContentLeft, y + 10);
             Controls.Add(link);
 
             _details = new DetailsBox
@@ -155,32 +148,8 @@ internal sealed class DialogForm : Form
         };
         Controls.Add(ok);
 
-        Button? cancel = null;
-        if (showCancel)
-        {
-            cancel = new Button
-            {
-                Text = "取消",
-                DialogResult = DialogResult.Cancel,
-                Bounds = new Rectangle(ok.Left - 12 - 88, ok.Top, 88, 32),
-            };
-            Controls.Add(cancel);
-        }
-
-        if (checkBoxText is not null)
-        {
-            _checkBox = new CheckBox
-            {
-                Text = checkBoxText,
-                Font = messageFont,
-                AutoSize = true,
-                Location = new Point(24, ok.Top + CheckBoxTop),
-            };
-            Controls.Add(_checkBox);
-        }
-
         AcceptButton = ok;
-        CancelButton = cancel ?? ok;
+        CancelButton = ok;
         ClientSize = new Size(DialogWidth, ok.Bottom + 12);
         ResumeLayout(false);
         PerformLayout();
@@ -192,8 +161,7 @@ internal sealed class DialogForm : Form
         };
 
         bool expanded = false;
-        if (link is not null)
-            link.LinkClicked += (_, _) => Toggle();
+        link?.LinkClicked += (_, _) => Toggle();
 
         // 原生 TaskDialog 瞬间换高
         void Toggle()
@@ -205,11 +173,6 @@ internal sealed class DialogForm : Form
 
             int gap = LogicalToDeviceUnits(12);
             ok.Top = (expanded ? _details.Bottom : link!.Bottom) + LogicalToDeviceUnits(12);
-            if (cancel is not null)
-                cancel.Top = ok.Top;
-            if (_checkBox is not null)
-                _checkBox.Top = ok.Top + LogicalToDeviceUnits(CheckBoxTop);
-
             ClientSize = new Size(ClientSize.Width, ok.Bottom + gap);
 
             // 改文本后 LinkLabel 会重置光标，鼠标未移动时手动恢复
@@ -224,14 +187,14 @@ internal sealed class DialogForm : Form
         base.OnPaint(e);
 
         if (_details is not { Visible: true } details)
+        {
             return;
+        }
 
         Rectangle frame = Rectangle.Inflate(details.Bounds, 1, 1);
         using Pen pen = new((Application.IsDarkModeEnabled ? Palette.Dark : Palette.Light).FieldBorder);
         e.Graphics.DrawRectangle(pen, frame.X, frame.Y, frame.Width - 1, frame.Height - 1);
     }
-
-    internal bool Checked => _checkBox?.Checked ?? false;
 
     // 跟随系统声音方案；无图标不发声
     private static void PlaySystemSound(TaskDialogIcon icon)
@@ -247,7 +210,9 @@ internal sealed class DialogForm : Form
     protected override void WndProc(ref Message m)
     {
         if (ThemeRefresh.TryApply(this, m))
+        {
             return;
+        }
 
         base.WndProc(ref m);
     }

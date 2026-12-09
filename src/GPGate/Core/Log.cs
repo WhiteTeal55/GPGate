@@ -36,12 +36,16 @@ internal static class Log
             }
 
             if (!owned)
+            {
                 return line;
+            }
 
             _ = Directory.CreateDirectory(DirectoryPath);
 
             if (File.Exists(FilePath) && new FileInfo(FilePath).Length > MaxBytes)
+            {
                 File.Move(FilePath, FilePath + ".old", true);
+            }
 
             File.AppendAllText(FilePath,
                 $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {line}{Environment.NewLine}");
@@ -52,7 +56,10 @@ internal static class Log
         finally
         {
             if (owned)
+            {
                 gate?.ReleaseMutex();
+            }
+
             gate?.Dispose();
         }
 

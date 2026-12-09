@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using Microsoft.Win32;
 
 namespace GPGate;
 
@@ -13,7 +14,9 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        ApplicationConfiguration.Initialize();
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error($"未处理异常: {e.ExceptionObject}");
 
@@ -32,17 +35,26 @@ internal static class Program
             const string message = "GPGate 不需要管理员权限，请以当前用户身份运行。";
             _ = Log.Warn(message);
             if (console)
+            {
                 Console.Error.WriteLine(message);
+            }
             else
+            {
                 Dialog.Show(null, TaskDialogIcon.Warning, message);
+            }
+
             return 1;
         }
 
         if (uninstallArg)
+        {
             return Uninstall(console);
+        }
 
         if (trayArg || (args.Length == 0 && !console))
+        {
             return StartTray();
+        }
 
         string? command = args.Length switch
         {
@@ -54,20 +66,31 @@ internal static class Program
         if (command is null)
         {
             if (console)
+            {
                 Console.Error.WriteLine(Usage(argText));
+            }
             else
+            {
                 Dialog.Show(null, TaskDialogIcon.Warning, $"无法识别的参数：{argText}", "参数错误", Usage(argText));
+            }
+
             return 2;
         }
 
-        var (_, error) = ActionGate.TryRun(command);
+        (bool _, string? error) = ActionGate.TryRun(command);
         if (error is null)
+        {
             return 0;
+        }
 
         if (console)
+        {
             Console.Error.WriteLine(error);
+        }
         else
+        {
             Dialog.ShowResult(error);
+        }
 
         return 1;
     }
@@ -93,7 +116,7 @@ internal static class Program
           /k  终止 GPG 进程
           /r  重启 GPG 代理
           /t  启动托盘程序
-          /u  清理开机自启与设置
+          /u  清理开机自启与其他设置
           (无参数) 自动切换
         """;
 
@@ -103,27 +126,52 @@ internal static class Program
         {
             const string message = "请先退出 GPGate 托盘，再执行清理。";
             if (console)
+            {
                 Console.Error.WriteLine(message);
+            }
             else
+            {
                 Dialog.Show(null, TaskDialogIcon.Warning, message);
+            }
+
             return 1;
         }
 
-        bool cleaned = Startup.Disable() & CloseConfirmation.DeleteSettings();
-        string result = cleaned ? "已清理开机自启与退出确认设置。" : "清理失败，请检查注册表权限。";
+        bool cleaned = Startup.Disable() & DeleteLegacySettings();
+        string result = cleaned ? "已清理开机自启与其他设置。" : "清理失败，请检查注册表权限。";
 
         if (console)
+        {
             Console.WriteLine(result);
+        }
         else
+        {
             Dialog.Show(null, cleaned ? TaskDialogIcon.Information : TaskDialogIcon.Warning, result);
+        }
 
         return cleaned ? 0 : 1;
+    }
+
+    private static bool DeleteLegacySettings()
+    {
+        try
+        {
+            Registry.CurrentUser.DeleteSubKeyTree($@"Software\{AppInfo.Name}", false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _ = Log.Warn($"清理旧版设置失败: {ex.Message}");
+            return false;
+        }
     }
 
     private static bool IsTrayRunning()
     {
         if (!Mutex.TryOpenExisting(GuiMutexName, out Mutex? mutex))
+        {
             return false;
+        }
 
         mutex?.Dispose();
         return true;
@@ -131,7 +179,7 @@ internal static class Program
 
     private static int StartTray()
     {
-        using var mutex = new Mutex(true, GuiMutexName, out bool createdNew);
+        using Mutex mutex = new(true, GuiMutexName, out bool createdNew);
         if (!createdNew)
         {
             Dialog.Show(null, TaskDialogIcon.Information, "GPGate 已在系统托盘运行，请使用托盘菜单。", "程序已在运行");

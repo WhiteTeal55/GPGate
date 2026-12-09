@@ -97,7 +97,9 @@ internal sealed class AboutForm : Form
     protected override void WndProc(ref Message m)
     {
         if (ThemeRefresh.TryApply(this, m))
+        {
             return;
+        }
 
         base.WndProc(ref m);
     }
@@ -133,13 +135,17 @@ internal sealed class AboutForm : Form
         {
             int start = text.IndexOf(linkText, StringComparison.Ordinal);
             if (start >= 0)
+            {
                 label.Links.Add(start, linkText.Length, url);
+            }
         }
 
         label.LinkClicked += (_, e) =>
         {
             if (e.Link?.LinkData is string url)
+            {
                 Open(url);
+            }
         };
 
         return label;
@@ -158,6 +164,5 @@ internal sealed class AboutForm : Form
         }
     }
 
-    private void ShowError(string message) =>
-        Dialog.Show(this, TaskDialogIcon.Error, message, "打开失败");
+    private void ShowError(string message) => Dialog.Show(this, TaskDialogIcon.Error, message, "打开失败");
 }

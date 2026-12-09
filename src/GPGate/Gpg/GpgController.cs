@@ -43,12 +43,16 @@ internal static class GpgController
             try
             {
                 if (processes.Length > 0)
+                {
                     return true;
+                }
             }
             finally
             {
                 foreach (Process process in processes)
+                {
                     process.Dispose();
+                }
             }
         }
 
@@ -65,7 +69,9 @@ internal static class GpgController
     {
         // keyboxd 与 scdaemon 都依赖 agent，agent 起不来就不必继续
         if (Exec("gpg-connect-agent", "/bye", "启动 gpg-agent") is { } agentFailed)
+        {
             return agentFailed;
+        }
 
         // 两者互不影响，都尝试并报第一个错误
         string? keyboxdFailed = Exec("gpg-connect-agent", "--keyboxd /bye", "启动 keyboxd");
@@ -83,7 +89,9 @@ internal static class GpgController
 
         // 只能由 agent 拉起，GETINFO 不碰读卡器
         if (Exec("gpg-connect-agent", "\"SCD GETINFO version\" /bye", "启动 scdaemon") is { } scdaemonFailed)
+        {
             return scdaemonFailed;
+        }
 
         // 协议层出错时退出码仍是 0，改看进程
         return IsAnyProcessRunning("scdaemon") ? null : Log.Warn("scdaemon 未能启动");
@@ -104,7 +112,9 @@ internal static class GpgController
 
         string? path = FindTool(appName);
         if (path is null)
+        {
             return Log.Error($"未找到 {appName}.exe，请检查 GPG 是否已安装并在 PATH 中");
+        }
 
         try
         {
@@ -118,7 +128,9 @@ internal static class GpgController
             });
 
             if (process is null)
+            {
                 return Log.Error($"无法启动: {description}");
+            }
 
             // 先异步读，防管道写满
             Task<string> stdout = ReadTextAsync(process.StandardOutput);
@@ -135,13 +147,17 @@ internal static class GpgController
             bool collected = process.ExitCode != 0 ? stderr.Wait(1000) : stderr.IsCompletedSuccessfully;
             string detail = collected ? stderr.Result.Trim() : "";
             if (detail.Length > MaxDetailChars)
+            {
                 detail = detail[..MaxDetailChars] + "…";
+            }
 
             if (process.ExitCode == 0)
             {
                 // GnuPG 的提示也走 stderr
                 if (detail.Length > 0)
+                {
                     _ = Log.Info($"{description} 输出: {detail}");
+                }
 
                 output = stdout.Wait(OutputTimeoutMs) ? stdout.Result : "";
                 return null;

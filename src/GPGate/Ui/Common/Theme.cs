@@ -40,7 +40,9 @@ internal static class ThemeRefresh
     internal static bool TryApply(Form form, Message m)
     {
         if (!IsThemeChange(m))
+        {
             return false;
+        }
 
         bool dark = Application.IsDarkModeEnabled;
         Control? focused = form.ActiveControl;
@@ -59,7 +61,9 @@ internal static class ThemeRefresh
     internal static bool TryApply(Message m)
     {
         if (!IsThemeChange(m))
+        {
             return false;
+        }
 
         ApplyColorMode(Application.IsDarkModeEnabled);
         return true;
@@ -69,7 +73,9 @@ internal static class ThemeRefresh
     internal static void EnsureColorMode()
     {
         if (Application.ColorMode != SystemColorMode.System)
+        {
             Application.SetColorMode(SystemColorMode.System);
+        }
     }
 
     private static bool IsThemeChange(Message m) =>
@@ -81,7 +87,9 @@ internal static class ThemeRefresh
     private static void ApplyColorMode(bool dark)
     {
         if (_appliedDark == dark)
+        {
             return;
+        }
 
         _appliedDark = dark;
         Application.SetColorMode(SystemColorMode.System);
@@ -134,7 +142,9 @@ internal static class ThemeRefresh
     private static void ApplyNativeTheme(Control control, bool dark)
     {
         if (control.IsHandleCreated)
+        {
             _ = SetWindowTheme(control.Handle, dark ? "DarkMode_Explorer" : null, null);
+        }
     }
 
     [DllImport("dwmapi.dll")]

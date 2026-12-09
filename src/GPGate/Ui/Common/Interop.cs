@@ -39,7 +39,9 @@ internal static class ShellIcons
     {
         SHSTOCKICONINFO info = new() { cbSize = (uint)Marshal.SizeOf<SHSTOCKICONINFO>() };
         if (SHGetStockIconInfo(siid, StockIconFlags, ref info) != 0 || info.hIcon == IntPtr.Zero)
+        {
             return null;
+        }
 
         try
         {
@@ -78,7 +80,9 @@ internal static class WindowFocus
     {
         IntPtr foreground = GetForegroundWindow();
         if (foreground == hwnd)
+        {
             return;
+        }
 
         uint foregroundThread = GetWindowThreadProcessId(foreground, out _);
         uint selfThread = GetCurrentThreadId();
@@ -86,7 +90,9 @@ internal static class WindowFocus
         SetForegroundWindow(hwnd);
 
         if (attached)
+        {
             _ = AttachThreadInput(selfThread, foregroundThread, false);
+        }
     }
 
     [DllImport("user32.dll")]

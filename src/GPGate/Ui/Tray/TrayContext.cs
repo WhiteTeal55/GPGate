@@ -16,7 +16,6 @@ internal sealed class TrayContext : ApplicationContext
     private bool _running;
     private bool _busy;
     private bool _exitAfterAction;
-    private bool _confirmingExit;
     private bool _disposed;
     private AboutForm? _about;
 
@@ -32,7 +31,9 @@ internal sealed class TrayContext : ApplicationContext
         _tray.MouseUp += (_, e) =>
         {
             if (!_exitAfterAction && e.Button is MouseButtons.Left or MouseButtons.Right)
+            {
                 ShowTrayMenu();
+            }
         };
 
         _timer.Tick += (_, _) => RefreshStatus();
@@ -82,7 +83,9 @@ internal sealed class TrayContext : ApplicationContext
     private async void RunAction(string command)
     {
         if (_busy)
+        {
             return;
+        }
 
         SetBusy(true);
 
@@ -97,10 +100,12 @@ internal sealed class TrayContext : ApplicationContext
         }
 
         if (_disposed)
+        {
             return;
+        }
 
         SetBusy(false);
-        var (ran, error) = outcome;
+        (bool ran, string? error) = outcome;
 
         if (_exitAfterAction)
         {
@@ -117,14 +122,19 @@ internal sealed class TrayContext : ApplicationContext
         if (!ran)
         {
             if (error is not null)
+            {
                 ShowError(error);
+            }
+
             return;
         }
 
         RefreshStatus();
 
         if (error is not null)
+        {
             ShowError(error);
+        }
     }
 
     private void SetBusy(bool busy)
@@ -141,20 +151,6 @@ internal sealed class TrayContext : ApplicationContext
             return;
         }
 
-        if (_confirmingExit)
-            return;
-
-        _confirmingExit = true;
-        try
-        {
-            if (!CloseConfirmation.ConfirmClose(null))
-                return;
-        }
-        finally
-        {
-            _confirmingExit = false;
-        }
-
         _tray.Visible = false;
         _ = Log.Info("退出托盘");
         ExitThread();
@@ -163,7 +159,9 @@ internal sealed class TrayContext : ApplicationContext
     private void ShowTrayMenu()
     {
         if (_exitAfterAction)
+        {
             return;
+        }
 
         RefreshStatus();
         _ = Startup.Sync();
@@ -173,7 +171,6 @@ internal sealed class TrayContext : ApplicationContext
             Busy: _busy,
             StartupEnabled: Startup.IsEnabled,
             TrayOnStartup: Startup.TrayOnStartup,
-            CloseConfirmationEnabled: CloseConfirmation.IsEnabled,
             CanManageStartup: Startup.CanManageStartup,
             LightTheme: !Application.IsDarkModeEnabled));
 
@@ -184,15 +181,17 @@ internal sealed class TrayContext : ApplicationContext
             case TrayCommand.Restart: RunAction("restart"); break;
             case TrayCommand.ToggleStartup:
                 if (!Startup.Toggle())
+                {
                     ShowError(Startup.ErrorMessage);
+                }
+
                 break;
             case TrayCommand.ToggleStartupTray:
                 if (!Startup.ToggleTray())
+                {
                     ShowError(Startup.ErrorMessage);
-                break;
-            case TrayCommand.ToggleCloseConfirmation:
-                if (!CloseConfirmation.Toggle())
-                    ShowError(CloseConfirmation.ErrorMessage);
+                }
+
                 break;
             case TrayCommand.OpenLog: OpenLogFolder(); break;
             case TrayCommand.About: ShowAbout(); break;
@@ -243,7 +242,9 @@ internal sealed class TrayContext : ApplicationContext
     private void ActivateAbout()
     {
         if (_about is not { IsDisposed: false } about)
+        {
             return;
+        }
 
         about.Activate();
         WindowFocus.BringToForeground(about.Handle);

@@ -9,10 +9,14 @@ internal sealed class DetailsBox : TextBox
     internal void ReloadTheme(bool dark)
     {
         if (_dark == dark)
+        {
             return;
+        }
 
         _dark = dark;
         if (IsHandleCreated)
+        {
             RecreateHandle();
+        }
     }
 }

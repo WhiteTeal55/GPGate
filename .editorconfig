@@ -4,5 +4,13 @@ root = true
 # 扁平命名空间，不按文件夹拆分
 dotnet_style_namespace_match_folder = false
 
+# 使用文件范围命名空间、简短表达式方法体和控制流括号
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_expression_bodied_methods = when_on_single_line:warning
+csharp_prefer_braces = true:warning
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = false:warning
+csharp_style_var_elsewhere = false:warning
+
 # 保留 DllImport，不迁移 LibraryImport
 dotnet_diagnostic.SYSLIB1054.severity = none

@@ -9,7 +9,7 @@ internal static class ActionGate
     public static (bool Ran, string? Error) TryRun(string command)
     {
         Mutex? gate = null;
-        bool owned = false;
+        bool owned;
         try
         {
             gate = new Mutex(false, LockName);

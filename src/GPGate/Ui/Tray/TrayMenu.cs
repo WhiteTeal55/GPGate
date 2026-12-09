@@ -10,7 +10,6 @@ internal enum TrayCommand
     Restart,
     ToggleStartup,
     ToggleStartupTray,
-    ToggleCloseConfirmation,
     OpenLog,
     About,
     Close,
@@ -21,7 +20,6 @@ internal readonly record struct TrayMenuState(
     bool Busy,
     bool StartupEnabled,
     bool TrayOnStartup,
-    bool CloseConfirmationEnabled,
     bool CanManageStartup,
     bool LightTheme);
 
@@ -57,7 +55,9 @@ internal sealed class TrayMenu : NativeWindow, IDisposable
     {
         IntPtr menu = CreatePopupMenu();
         if (menu == IntPtr.Zero)
+        {
             return TrayCommand.None;
+        }
 
         try
         {
@@ -82,9 +82,9 @@ internal sealed class TrayMenu : NativeWindow, IDisposable
             Append(menu, TrayCommand.ToggleStartupTray, "自启时启动托盘",
                 enabled: canStartup && state.StartupEnabled, checkedItem: state.TrayOnStartup);
             if (!canStartup)
+            {
                 Append(menu, TrayCommand.None, "开机自启设置不可用", enabled: false);
-            Append(menu, TrayCommand.ToggleCloseConfirmation, "退出时二次确认",
-                checkedItem: state.CloseConfirmationEnabled);
+            }
 
             Separator(menu);
             Append(menu, TrayCommand.OpenLog, "打开日志");

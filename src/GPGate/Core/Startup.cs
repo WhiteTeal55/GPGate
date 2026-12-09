@@ -62,7 +62,9 @@ internal static class Startup
         {
             string command = Command(HasTray(value));
             if (value != command)
+            {
                 WriteValue(command);
+            }
         }
     });
 
