@@ -37,15 +37,15 @@ $p = Start-Process GPGate.exe /s -PassThru; $p.WaitForExit(); $p.ExitCode
 
 ## 构建
 
-需要 .NET 10 SDK。VS Code 任务：`构建：两个版本`（一次构建两个产物），也可单独执行 `构建：框架依赖版本`、`构建：自包含版本`。
+需要 .NET 11 SDK。VS Code 任务：`构建：两个版本`（一次构建两个产物），也可单独执行 `构建：框架依赖版本`、`构建：自包含版本`。
 
-框架依赖版本约 549 KB，需安装 .NET 10 桌面运行时：
+框架依赖版本需安装 .NET 11 桌面运行时：
 
 ```
 dotnet publish src/GPGate/GPGate.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-自包含版本约 50 MB，无需运行时，首次启动稍慢：
+自包含版本无需运行时，首次启动稍慢：
 
 ```
 dotnet publish src/GPGate/GPGate.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-standalone
